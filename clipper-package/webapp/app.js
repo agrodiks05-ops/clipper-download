@@ -33,6 +33,7 @@ const fullLibraryCount = document.getElementById('fullLibraryCount');
 const settingsQuality = document.getElementById('settingsQuality');
 const settingsSystemAudio = document.getElementById('settingsSystemAudio');
 const settingsMicrophone = document.getElementById('settingsMicrophone');
+const settingsRecordingSounds = document.getElementById('settingsRecordingSounds');
 const shortcutRecorder = document.getElementById('shortcutRecorder');
 const shortcutDisplay = document.getElementById('shortcutDisplay');
 
@@ -56,6 +57,7 @@ quality.value = savedQuality === '60' ? '60' : '30';
 settingsQuality.value = quality.value;
 settingsSystemAudio.checked = systemAudio.checked;
 settingsMicrophone.checked = microphone.checked;
+settingsRecordingSounds.checked = localStorage.getItem('clipper-recording-sounds') !== 'false';
 
 const defaultShortcut = { ctrl: true, alt: true, shift: false, key: 'C' };
 let clipShortcut = null;
@@ -82,6 +84,44 @@ function formatTime(seconds) {
   const remainder = (total % 60).toString().padStart(2, '0');
   const hours = Math.floor(total / 3600);
   return hours ? `${hours.toString().padStart(2, '0')}:${minutes}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+let recordingSoundContext = null;
+
+function playRecordingSound(starting) {
+  if (settingsRecordingSounds.checked === false) return;
+
+  try {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return;
+    if (!recordingSoundContext || recordingSoundContext.state === 'closed') {
+      recordingSoundContext = new AudioEngine();
+    }
+
+    const context = recordingSoundContext;
+    context.resume().catch(() => {});
+
+    const notes = starting
+      ? [660, 880]
+      : [520, 390];
+
+    notes.forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const start = context.currentTime + index * 0.07;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.11, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.1);
+    });
+  } catch {
+    showToast('Nie udało się odtworzyć dźwięku nagrywania.', true);
+  }
 }
 
 function formatShortcut(shortcut) {
@@ -432,6 +472,7 @@ async function startClip() {
 
     activeRecorder.start(1000);
     timerId = setInterval(updateTimer, 250);
+    playRecordingSound(true);
     showToast('Nagrywanie rozpoczęte.', false);
   } catch (error) {
     await releaseAudio();
@@ -447,6 +488,7 @@ function stopClip() {
   if (!recorder || recorder.state !== 'recording') return;
   clearInterval(timerId);
   isFinalizing = true;
+  playRecordingSound(false);
   recorder.stop();
   updateControls();
 }
@@ -606,6 +648,14 @@ settingsSystemAudio.addEventListener('change', () => {
 settingsMicrophone.addEventListener('change', () => {
   microphone.checked = settingsMicrophone.checked;
   microphone.dispatchEvent(new Event('change'));
+});
+
+settingsRecordingSounds.addEventListener('change', () => {
+  localStorage.setItem('clipper-recording-sounds', settingsRecordingSounds.checked);
+  if (settingsRecordingSounds.checked) playRecordingSound(true);
+  showToast(settingsRecordingSounds.checked
+    ? 'Dźwięki nagrywania włączone.'
+    : 'Dźwięki nagrywania wyłączone.', false);
 });
 
 quality.addEventListener('change', () => {
