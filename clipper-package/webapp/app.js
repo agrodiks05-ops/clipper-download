@@ -231,6 +231,12 @@ function updateSourcePreview(stream) {
       ? 'Udostępniona karta'
       : 'Udostępniony ekran';
   if (sourceState) sourceState.textContent = 'Podgląd aktywny';
+  if (sourceState) {
+    const audioState = stream.getAudioTracks().length
+      ? ' · audio systemowe włączone'
+      : ' · bez dźwięku systemowego';
+    sourceState.textContent += audioState;
+  }
   resolution.textContent = settings.width && settings.height
     ? `${settings.width} × ${settings.height}${settings.frameRate ? ` · ${Math.round(settings.frameRate)} FPS` : ''}`
     : 'Podgląd na żywo';
@@ -307,19 +313,38 @@ function stopSource() {
 
 async function createAudioMix() {
   const sourceAudioTracks = screenStream.getAudioTracks();
+  let micTracks = [];
   if (microphone.checked) {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
+      });
+      micTracks = micStream.getAudioTracks();
+      if (micTracks.length) {
+        showToast('Mikrofon podłączony i dodawany do klipu.', false);
+      }
+    } catch (error) {
+      micStream = null;
+      showToast(`Nie udało się aktywować mikrofonu: ${error.message}. Nagranie będzie kontynuowane bez głosu.`, true);
+    }
   }
 
-  const tracks = [...sourceAudioTracks, ...(micStream?.getAudioTracks() || [])];
+  const tracks = [...sourceAudioTracks, ...micTracks];
   if (tracks.length === 0) return null;
 
   audioContext = new AudioContext();
   const destination = audioContext.createMediaStreamDestination();
-  for (const track of tracks) {
+  for (const [index, track] of tracks.entries()) {
     const source = audioContext.createMediaStreamSource(new MediaStream([track]));
     const gain = audioContext.createGain();
-    gain.gain.value = tracks.length > 1 ? 0.7 : 1;
+    gain.gain.value = tracks.length > 1
+      ? (index === 0 ? 0.8 : 1)
+      : 1;
     source.connect(gain);
     gain.connect(destination);
   }
@@ -556,6 +581,13 @@ document.getElementById('saveClipEdit')?.addEventListener('click', async () => {
 
 async function startClip() {
   if (!screenStream || isStarting || isFinalizing || recorder?.state === 'recording') return;
+  const systemAudioAvailable = screenStream.getAudioTracks().length > 0;
+  if (systemAudio.checked && !systemAudioAvailable) {
+    showToast('Zaznaczono dźwięk gry, ale źródło go nie udostępnia. Wybierz ekran/okno ponownie i zaznacz „Udostępnij dźwięk”.', true);
+  }
+  if (microphone.checked && (!micStream || micStream.getAudioTracks().length === 0)) {
+    showToast('Mikrofon jest włączony, ale nie został jeszcze skonfigurowany. Przy nagrywaniu zostanie poproszony o zgodę.', false);
+  }
   isStarting = true;
   updateControls();
 
@@ -578,7 +610,13 @@ async function startClip() {
       'video/webm'
     ];
     const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
-    const activeRecorder = new MediaRecorder(new MediaStream(tracks), mimeType ? { mimeType } : undefined);
+    const recorderStream = new MediaStream(tracks);
+    recorderStream.getAudioTracks().forEach(track => {
+      track.enabled = true;
+    });
+    const activeRecorder = new MediaRecorder(recorderStream, mimeType
+      ? { mimeType, audioBitsPerSecond: 192000, videoBitsPerSecond: 8000000 }
+      : undefined);
     recorder = activeRecorder;
     chunks = [];
     startedAt = Date.now();
