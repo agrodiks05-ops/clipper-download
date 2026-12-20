@@ -725,12 +725,14 @@ async function startClip() {
     const pixelWidth = settings.width || 1920;
     const pixelHeight = settings.height || 1080;
     const targetQuality = targetFps === 60
-      ? { videoBitsPerSecond: 10000000, audioBitsPerSecond: 160000 }
-      : { videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 };
-    const resolutionScale = Math.min(1.25, Math.max(0.65, pixelWidth * pixelHeight / (1920 * 1080)));
+      ? { videoBitsPerSecond: 7000000, audioBitsPerSecond: 160000 }
+      : { videoBitsPerSecond: 4000000, audioBitsPerSecond: 128000 };
+    const resolutionScale = targetFps === 30
+      ? Math.min(0.75, pixelWidth * pixelHeight / (1920 * 1080))
+      : Math.min(1.25, pixelWidth * pixelHeight / (1920 * 1080));
     const videoBitrate = targetFps === 60
-      ? Math.round(Math.min(12000000, targetQuality.videoBitsPerSecond * resolutionScale))
-      : Math.round(Math.min(8000000, targetQuality.videoBitsPerSecond * resolutionScale));
+      ? Math.round(Math.min(9000000, targetQuality.videoBitsPerSecond * resolutionScale))
+      : Math.round(Math.min(6000000, targetQuality.videoBitsPerSecond * resolutionScale));
     const activeRecorder = new MediaRecorder(recorderStream, mimeType
       ? {
           mimeType,
