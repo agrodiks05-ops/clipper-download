@@ -614,6 +614,73 @@ kbd { display: inline-block; margin-left: 3px; border: 1px solid #3a3943; border
 .settings-info { display: flex; align-items: flex-start; gap: 10px; margin: 16px 20px; border: 1px solid rgba(85,203,152,.10); border-radius: 9px; padding: 12px; background: rgba(85,203,152,.035); color: #73cca3; }
 .settings-info p { margin: 0; color: #85848f; font-size: 9px; line-height: 1.55; }
 .settings-info b { color: #aaaab4; }
+.clipper-banner {
+  position: fixed;
+  z-index: 50;
+  right: 18px;
+  bottom: 18px;
+  width: min(480px, calc(100vw - 36px));
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 38px 10px 10px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 12px;
+  background:
+    linear-gradient(105deg, rgba(239,75,98,.13), transparent 48%),
+    rgba(29,29,36,.96);
+  box-shadow: 0 18px 55px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.05);
+  backdrop-filter: blur(16px);
+  transform: translateY(0);
+  transition: opacity .22s, transform .22s;
+}
+.clipper-banner.hidden-banner {
+  opacity: 0;
+  transform: translateY(18px);
+  pointer-events: none;
+}
+.clipper-banner-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 11px;
+  background: linear-gradient(145deg, #f65a72, #aa2f49);
+  box-shadow: 0 8px 22px rgba(211,51,79,.24);
+  font: 800 20px "Manrope", sans-serif;
+}
+.clipper-banner-copy { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.clipper-banner-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.clipper-banner-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9a99a4; font-size: 8px; }
+.clipper-banner > button:not(.banner-close) {
+  height: 34px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: #ef4b62;
+  cursor: pointer;
+  font-size: 8px;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(211,51,79,.18);
+}
+.banner-close {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  right: 7px;
+  top: 7px;
+  border: 0;
+  background: transparent;
+  color: #777782;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+.banner-close:hover { color: #fff; }
 @media (max-width: 720px) {
   .clips-view.active-view,
   .settings-view.active-view { min-height: calc(100vh - 126px); padding: 18px 12px 70px; }

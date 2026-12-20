@@ -470,6 +470,18 @@ profileButton?.addEventListener('click', () => {
   showToast('Tryb lokalny: nagrania pozostają na tym urządzeniu.', false);
 });
 
+const clipperBanner = document.getElementById('clipperBanner');
+document.getElementById('bannerClose').addEventListener('click', () => {
+  clipperBanner.classList.add('hidden-banner');
+});
+
+document.getElementById('bannerCta').addEventListener('click', () => {
+  const studioButton = railButtons.find(button => button.dataset.nav === 'studio');
+  studioButton?.click();
+  sourceButton.focus();
+  sourceButton.click();
+});
+
 settingsQuality.addEventListener('change', () => {
   quality.value = settingsQuality.value;
   quality.dispatchEvent(new Event('change'));
