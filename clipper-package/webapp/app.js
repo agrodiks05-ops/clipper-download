@@ -33,6 +33,8 @@ const fullLibraryCount = document.getElementById('fullLibraryCount');
 const settingsQuality = document.getElementById('settingsQuality');
 const settingsSystemAudio = document.getElementById('settingsSystemAudio');
 const settingsMicrophone = document.getElementById('settingsMicrophone');
+const shortcutRecorder = document.getElementById('shortcutRecorder');
+const shortcutDisplay = document.getElementById('shortcutDisplay');
 
 let screenStream = null;
 let micStream = null;
@@ -55,6 +57,16 @@ settingsQuality.value = quality.value;
 settingsSystemAudio.checked = systemAudio.checked;
 settingsMicrophone.checked = microphone.checked;
 
+const defaultShortcut = { ctrl: true, alt: true, shift: false, key: 'C' };
+let clipShortcut = null;
+let recordingShortcut = false;
+
+try {
+  clipShortcut = JSON.parse(localStorage.getItem('clipper-shortcut')) || defaultShortcut;
+} catch {
+  clipShortcut = defaultShortcut;
+}
+
 function showToast(message, isError) {
   clearTimeout(toastId);
   toast.textContent = message;
@@ -70,6 +82,52 @@ function formatTime(seconds) {
   const remainder = (total % 60).toString().padStart(2, '0');
   const hours = Math.floor(total / 3600);
   return hours ? `${hours.toString().padStart(2, '0')}:${minutes}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+function formatShortcut(shortcut) {
+  const parts = [];
+  if (shortcut.ctrl) parts.push('Ctrl');
+  if (shortcut.alt) parts.push('Alt');
+  if (shortcut.shift) parts.push('Shift');
+  parts.push(shortcut.key);
+  return parts.join(' + ');
+}
+
+function updateShortcutDisplay() {
+  shortcutDisplay.textContent = formatShortcut(clipShortcut);
+  document.querySelectorAll('.hotkey kbd').forEach((item, index) => {
+    const parts = [];
+    if (clipShortcut.ctrl) parts.push('CTRL');
+    if (clipShortcut.alt) parts.push('ALT');
+    if (clipShortcut.shift) parts.push('SHIFT');
+    parts.push(clipShortcut.key);
+    item.textContent = parts[index] || '';
+  });
+  document.querySelectorAll('.hotkey kbd').forEach(item => {
+    if (!item.textContent) item.remove();
+  });
+  const hotkeyContainer = document.querySelector('.hotkey div');
+  hotkeyContainer.replaceChildren();
+  const parts = [];
+  if (clipShortcut.ctrl) parts.push('CTRL');
+  if (clipShortcut.alt) parts.push('ALT');
+  if (clipShortcut.shift) parts.push('SHIFT');
+  parts.push(clipShortcut.key);
+  parts.forEach(part => {
+    const kbd = document.createElement('kbd');
+    kbd.textContent = part;
+    hotkeyContainer.appendChild(kbd);
+  });
+}
+
+function eventMatchesShortcut(event) {
+  const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  return Boolean(
+    event.ctrlKey === Boolean(clipShortcut.ctrl) &&
+    event.altKey === Boolean(clipShortcut.alt) &&
+    event.shiftKey === Boolean(clipShortcut.shift) &&
+    key === clipShortcut.key
+  );
 }
 
 function updateTimer() {
@@ -397,10 +455,43 @@ quality.addEventListener('change', () => {
 });
 
 window.addEventListener('keydown', event => {
-  if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'c') {
+  if (recordingShortcut) {
+    event.preventDefault();
+    if (event.repeat || ['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) return;
+
+    clipShortcut = {
+      ctrl: event.ctrlKey,
+      alt: event.altKey,
+      shift: event.shiftKey,
+      key: event.key.length === 1 ? event.key.toUpperCase() : event.key
+    };
+    localStorage.setItem('clipper-shortcut', JSON.stringify(clipShortcut));
+    recordingShortcut = false;
+    shortcutRecorder.classList.remove('recording-shortcut');
+    shortcutDisplay.textContent = formatShortcut(clipShortcut);
+    updateShortcutDisplay();
+    showToast(`Skrót zmieniony na ${formatShortcut(clipShortcut)}.`, false);
+    return;
+  }
+
+  if (eventMatchesShortcut(event)) {
     event.preventDefault();
     toggleClip();
   }
+});
+
+shortcutRecorder.addEventListener('click', () => {
+  recordingShortcut = true;
+  shortcutRecorder.classList.add('recording-shortcut');
+  shortcutDisplay.textContent = 'Naciśnij klawisze…';
+  showToast('Naciśnij teraz pełną kombinację nowego skrótu.', false);
+});
+
+window.addEventListener('blur', () => {
+  if (!recordingShortcut) return;
+  recordingShortcut = false;
+  shortcutRecorder.classList.remove('recording-shortcut');
+  updateShortcutDisplay();
 });
 
 document.getElementById('clipDialog').addEventListener('close', event => {
@@ -545,3 +636,4 @@ if ('serviceWorker' in navigator) {
 
 updateLibrary();
 updateControls();
+updateShortcutDisplay();

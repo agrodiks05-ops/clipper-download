@@ -606,6 +606,36 @@ kbd { display: inline-block; margin-left: 3px; border: 1px solid #3a3943; border
 .settings-row b { font-size: 10px; }
 .settings-row small { color: #85848f; font-size: 9px; }
 .settings-row select { height: 36px; border: 1px solid var(--line); border-radius: 7px; background: #202028; color: #d2d1d9; padding: 0 9px; font-size: 9px; }
+.shortcut-recorder {
+  min-width: 150px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #202028;
+  color: #d2d1d9;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.shortcut-recorder:hover,
+.shortcut-recorder.recording-shortcut {
+  border-color: rgba(239,75,98,.35);
+  background: rgba(239,75,98,.07);
+}
+.shortcut-recorder kbd {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 1px solid #4a4652;
+  border-radius: 5px;
+  background: #292832;
+  color: #ddd9e6;
+  font-family: "Inter", sans-serif;
+  font-size: 8px;
+  box-shadow: none;
+}
 .settings-row input { position: absolute; opacity: 0; }
 .settings-switch { width: 34px; height: 20px; position: relative; flex: 0 0 auto; border-radius: 99px; background: #373741; }
 .settings-switch::after { position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; content: ""; border-radius: 50%; background: #9a99a4; transition: .18s; }
