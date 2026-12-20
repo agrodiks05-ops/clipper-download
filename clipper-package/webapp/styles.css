@@ -273,6 +273,26 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round
   box-shadow: 0 7px 18px rgba(213,46,72,.18);
 }
 .record-overlay i { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 1s infinite; }
+.countdown-overlay {
+  position: absolute;
+  z-index: 6;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
+  background: rgba(17,17,23,.78);
+  color: #fff;
+  font: 800 52px "Manrope", sans-serif;
+  box-shadow: 0 20px 60px rgba(0,0,0,.38), 0 0 45px rgba(239,75,98,.15);
+  backdrop-filter: blur(12px);
+  animation: countdownIn .32s ease-out;
+}
+@keyframes countdownIn {
+  from { opacity: 0; transform: scale(.72); }
+  to { opacity: 1; transform: scale(1); }
+}
 .hidden { display: none !important; }
 .preview-footer {
   height: 42px;
@@ -720,4 +740,55 @@ kbd { display: inline-block; margin-left: 3px; border: 1px solid #3a3943; border
   .settings-menu { grid-template-columns: repeat(3, 1fr); }
   .settings-menu button { text-align: center; }
   .full-clip-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.rail-button:focus-visible,
+.top-source:focus-visible,
+.icon-button:focus-visible,
+.record-button:focus-visible,
+.choose-button:focus-visible,
+.clip-card button:focus-visible,
+.shortcut-recorder:focus-visible,
+.settings-row select:focus-visible {
+  outline: 2px solid rgba(244,112,132,.78);
+  outline-offset: 3px;
+}
+.topbar {
+  box-shadow: 0 8px 28px rgba(0,0,0,.10);
+}
+.preview-shell {
+  transition: border-color .22s, box-shadow .22s;
+}
+.preview-shell:has(.preview-status.active) {
+  border-color: rgba(85,203,152,.16);
+  box-shadow: 0 18px 55px rgba(0,0,0,.18), 0 0 42px rgba(85,203,152,.035);
+}
+.control-card {
+  box-shadow: 0 18px 55px rgba(0,0,0,.16);
+}
+.record-button.recording {
+  background: linear-gradient(135deg, #f7f5fa, #cfd0d8);
+  box-shadow: 0 12px 32px rgba(239,75,98,.15);
+  animation: recordingGlow 1.8s ease-in-out infinite;
+}
+@keyframes recordingGlow {
+  50% { box-shadow: 0 12px 36px rgba(239,75,98,.28); }
+}
+.clip-card {
+  transition: transform .18s, border-color .18s, background .18s;
+}
+.clip-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(239,75,98,.18);
+  background: #1d1d25;
+}
+.full-clip-grid .clip-card {
+  animation: cardReveal .32s ease-out both;
+}
+.full-clip-grid .clip-card:nth-child(2) { animation-delay: .05s; }
+.full-clip-grid .clip-card:nth-child(3) { animation-delay: .10s; }
+.full-clip-grid .clip-card:nth-child(4) { animation-delay: .15s; }
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
