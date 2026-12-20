@@ -248,6 +248,30 @@
       <button id="closeDialog" type="button" aria-label="Zamknij">×</button>
     </div>
     <video id="clipPlayback" controls playsinline></video>
+    <div id="editorPanel" class="editor-panel">
+      <div class="editor-heading">
+        <div><span>EDYTOR KLIPU</span><strong>Przytnij i zmień nazwę</strong></div>
+        <span id="editorDuration">00:00</span>
+      </div>
+      <label class="editor-name">
+        <span>Nazwa klipu</span>
+        <input id="clipNameInput" type="text" maxlength="80" placeholder="Nazwa klipu">
+      </label>
+      <div class="trim-controls">
+        <label>
+          <span>Start <b id="trimStartLabel">00:00</b></span>
+          <input id="trimStart" type="range" min="0" max="0" step="0.1" value="0">
+        </label>
+        <label>
+          <span>Koniec <b id="trimEndLabel">00:00</b></span>
+          <input id="trimEnd" type="range" min="0" max="0" step="0.1" value="0">
+        </label>
+      </div>
+      <div class="editor-actions">
+        <button id="previewTrim" type="button">Podgląd fragmentu</button>
+        <button id="saveClipEdit" class="save-edit" type="button">Zapisz edycję</button>
+      </div>
+    </div>
   </dialog>
   <script src="app.js"></script>
 </body>

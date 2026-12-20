@@ -49,6 +49,8 @@ let heartbeatFailed = false;
 let isStarting = false;
 let isFinalizing = false;
 let clips = [];
+let editingClip = null;
+let trimPreviewTimer = null;
 
 systemAudio.checked = localStorage.getItem('clipper-system-audio') !== 'false';
 microphone.checked = localStorage.getItem('clipper-microphone') === 'true';
@@ -392,6 +394,10 @@ function createClipCard(clip) {
   download.type = 'button';
   download.textContent = 'Pobierz';
   download.addEventListener('click', () => downloadClip(clip));
+  const edit = document.createElement('button');
+  edit.type = 'button';
+  edit.textContent = 'Edytuj';
+  edit.addEventListener('click', () => openClipEditor(clip));
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = 'delete-clip';
@@ -402,7 +408,7 @@ function createClipCard(clip) {
     clips = clips.filter(item => item !== clip);
     updateLibrary();
   });
-  actions.append(download, remove);
+  actions.append(download, edit, remove);
   card.append(thumb, meta, actions);
   return card;
 }
@@ -411,8 +417,142 @@ function openClip(clip) {
   const player = document.getElementById('clipPlayback');
   player.src = clip.url;
   document.getElementById('clipDialog').showModal();
+  document.getElementById('editorPanel').classList.remove('editor-visible');
   player.play().catch(() => {});
 }
+
+async function openClipEditor(clip) {
+  editingClip = clip;
+  const dialog = document.getElementById('clipDialog');
+  const player = document.getElementById('clipPlayback');
+  const nameInput = document.getElementById('clipNameInput');
+  const trimStart = document.getElementById('trimStart');
+  const trimEnd = document.getElementById('trimEnd');
+  const trimStartLabel = document.getElementById('trimStartLabel');
+  const trimEndLabel = document.getElementById('trimEndLabel');
+  const editorDuration = document.getElementById('editorDuration');
+
+  player.src = clip.url;
+  nameInput.value = clip.name.replace(/\.webm$/, '');
+  dialog.showModal();
+  const duration = Math.max(0.2, Number.isFinite(player.duration) ? player.duration : clip.duration);
+  trimStart.max = duration;
+  trimEnd.max = duration;
+  trimStart.value = 0;
+  trimEnd.value = duration;
+  trimStartLabel.textContent = formatTime(0);
+  trimEndLabel.textContent = formatTime(duration);
+  editorDuration.textContent = formatTime(duration);
+  document.getElementById('editorPanel').classList.add('editor-visible');
+
+  player.addEventListener('loadedmetadata', () => {
+    if (editingClip !== clip || !Number.isFinite(player.duration)) return;
+    const realDuration = player.duration;
+    trimStart.max = realDuration;
+    trimEnd.max = realDuration;
+    trimEnd.value = realDuration;
+    trimEndLabel.textContent = formatTime(realDuration);
+    editorDuration.textContent = formatTime(realDuration);
+  }, { once: true });
+}
+
+document.getElementById('trimStart')?.addEventListener('input', event => {
+  const trimStart = event.currentTarget;
+  const trimEnd = document.getElementById('trimEnd');
+  if (Number(trimStart.value) > Number(trimEnd.value) - 0.2) {
+    trimStart.value = Math.max(0, Number(trimEnd.value) - 0.2);
+  }
+  document.getElementById('trimStartLabel').textContent = formatTime(Number(trimStart.value));
+});
+
+document.getElementById('trimEnd')?.addEventListener('input', event => {
+  const trimEnd = event.currentTarget;
+  const trimStart = document.getElementById('trimStart');
+  if (Number(trimEnd.value) < Number(trimStart.value) + 0.2) {
+    trimEnd.value = Math.min(Number(trimEnd.max), Number(trimStart.value) + 0.2);
+  }
+  document.getElementById('trimEndLabel').textContent = formatTime(Number(trimEnd.value));
+});
+
+document.getElementById('previewTrim')?.addEventListener('click', () => {
+  if (!editingClip) return;
+  const player = document.getElementById('clipPlayback');
+  const start = Number(document.getElementById('trimStart').value);
+  const end = Number(document.getElementById('trimEnd').value);
+  clearTimeout(trimPreviewTimer);
+  player.currentTime = start;
+  player.play().catch(() => {});
+  trimPreviewTimer = setTimeout(() => {
+    player.pause();
+    player.currentTime = end;
+  }, Math.max(0, (end - start) * 1000));
+});
+
+document.getElementById('saveClipEdit')?.addEventListener('click', async () => {
+  if (!editingClip) return;
+  const nameInput = document.getElementById('clipNameInput');
+  const cleanName = nameInput.value.trim().replace(/[<>:"/\\|?*\x00-\x1F]/g, '-');
+  const start = Number(document.getElementById('trimStart').value);
+  const end = Number(document.getElementById('trimEnd').value);
+  const saveButton = document.getElementById('saveClipEdit');
+  const player = document.getElementById('clipPlayback');
+  saveButton.disabled = true;
+  saveButton.textContent = 'Przycinam...';
+
+  try {
+    if (typeof player.captureStream !== 'function' && typeof player.mozCaptureStream !== 'function') {
+      throw new Error('Ta przeglądarka nie obsługuje przycinania wideo.');
+    }
+
+    await new Promise((resolve, reject) => {
+      if (Number.isFinite(player.duration) && player.duration > 0) resolve();
+      else player.addEventListener('loadedmetadata', resolve, { once: true });
+      setTimeout(() => reject(new Error('Nie udało się odczytać długości klipu.')), 3000);
+    });
+
+    player.currentTime = start;
+    await new Promise(resolve => {
+      if (player.readyState >= 2) resolve();
+      else player.addEventListener('seeked', resolve, { once: true });
+    });
+
+    const captureStream = player.captureStream ? player.captureStream.bind(player) : player.mozCaptureStream.bind(player);
+    const stream = captureStream();
+    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+    const chunks = [];
+    const exporter = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+
+    exporter.addEventListener('dataavailable', event => {
+      if (event.data.size) chunks.push(event.data);
+    });
+    const finished = new Promise(resolve => {
+      exporter.addEventListener('stop', () => resolve(new Blob(chunks, { type: exporter.mimeType || 'video/webm' })), { once: true });
+    });
+
+    exporter.start(500);
+    await player.play();
+    await new Promise(resolve => setTimeout(resolve, Math.max(200, (end - start) * 1000)));
+    player.pause();
+    exporter.stop();
+    const blob = await finished;
+
+    if (editingClip.url) URL.revokeObjectURL(editingClip.url);
+    editingClip.url = URL.createObjectURL(blob);
+    editingClip.name = `${cleanName || 'clip-edytowany'}.webm`;
+    editingClip.duration = Math.max(0.2, end - start);
+    editingClip.trimStart = start;
+    editingClip.trimEnd = end;
+    editingClip.edited = true;
+    updateLibrary();
+    showToast('Klip został przycięty i nazwa została zmieniona.', false);
+  } catch (error) {
+    showToast(`Nie udało się zapisać edycji: ${error.message}`, true);
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = 'Zapisz edycję';
+  }
+});
 
 async function startClip() {
   if (!screenStream || isStarting || isFinalizing || recorder?.state === 'recording') return;

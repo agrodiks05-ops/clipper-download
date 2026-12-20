@@ -415,6 +415,57 @@ kbd { display: inline-block; margin-left: 3px; border: 1px solid #3a3943; border
 .dialog-bar { height: 42px; display: flex; align-items: center; justify-content: space-between; }
 .dialog-bar strong { font-size: 11px; }.dialog-bar button { width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 7px; background: #25252d; cursor: pointer; }
 .clip-dialog video { width: 100%; display: block; max-height: 70vh; border-radius: 8px; background: #000; }
+.editor-panel { display: none; padding-top: 14px; }
+.editor-panel.editor-visible { display: block; }
+.editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #1b1b22;
+}
+.editor-heading div { display: grid; gap: 3px; }
+.editor-heading span { color: #ef6478; font-size: 7px; font-weight: 800; letter-spacing: 1.2px; }
+.editor-heading strong { font-size: 10px; }
+#editorDuration { color: #aaa9b4; font-size: 9px; font-variant-numeric: tabular-nums; }
+.editor-name { display: grid; gap: 6px; margin-top: 12px; color: #85848f; font-size: 8px; }
+.editor-name input {
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #141419;
+  color: #eeeef3;
+  padding: 0 10px;
+  outline: none;
+  font-size: 10px;
+}
+.editor-name input:focus { border-color: rgba(239,75,98,.35); }
+.trim-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.trim-controls label { display: grid; gap: 7px; color: #85848f; font-size: 8px; }
+.trim-controls label span { display: flex; justify-content: space-between; }
+.trim-controls label b { color: #d4d2dc; font-size: 8px; font-variant-numeric: tabular-nums; }
+.trim-controls input { width: 100%; accent-color: #ef4b62; }
+.editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 13px; }
+.editor-actions button {
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #202028;
+  color: #d0ced8;
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+}
+.editor-actions .save-edit {
+  border: 0;
+  background: linear-gradient(135deg, #ef5267, #be3248);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(211,49,76,.16);
+}
 @keyframes pulse { 50% { opacity: .35; } }
 @media (max-width: 980px) {
   .app { grid-template-columns: 62px minmax(0,1fr); }
