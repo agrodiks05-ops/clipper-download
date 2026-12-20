@@ -24,6 +24,15 @@ const libraryCount = document.getElementById('libraryCount');
 const navClipCount = document.getElementById('navClipCount');
 const railButtons = [...document.querySelectorAll('.rail-button')];
 const profileButton = document.getElementById('profileButton');
+const studioView = document.getElementById('studioView');
+const clipsView = document.getElementById('clipsView');
+const settingsView = document.getElementById('settingsView');
+const fullClipGrid = document.getElementById('fullClipGrid');
+const fullEmptyLibrary = document.getElementById('fullEmptyLibrary');
+const fullLibraryCount = document.getElementById('fullLibraryCount');
+const settingsQuality = document.getElementById('settingsQuality');
+const settingsSystemAudio = document.getElementById('settingsSystemAudio');
+const settingsMicrophone = document.getElementById('settingsMicrophone');
 
 let screenStream = null;
 let micStream = null;
@@ -42,6 +51,9 @@ systemAudio.checked = localStorage.getItem('clipper-system-audio') !== 'false';
 microphone.checked = localStorage.getItem('clipper-microphone') === 'true';
 const savedQuality = localStorage.getItem('clipper-quality');
 quality.value = savedQuality === '60' ? '60' : '30';
+settingsQuality.value = quality.value;
+settingsSystemAudio.checked = systemAudio.checked;
+settingsMicrophone.checked = microphone.checked;
 
 function showToast(message, isError) {
   clearTimeout(toastId);
@@ -102,7 +114,7 @@ function updateSourcePreview(stream) {
     previewLive.className = 'preview-status active';
     previewLive.innerHTML = '<i></i> Na żywo';
   }
-  document.querySelector('.stream-dot').classList.add('active');
+  document.querySelector('.stream-dot')?.classList.add('active');
   clipButton.disabled = false;
 }
 
@@ -164,7 +176,7 @@ function stopSource() {
     previewLive.className = 'preview-status';
     previewLive.innerHTML = '<i></i> Gotowy';
   }
-  document.querySelector('.stream-dot').classList.remove('active');
+  document.querySelector('.stream-dot')?.classList.remove('active');
   sourceButton.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Wybierz źródło';
   updateControls();
 }
@@ -218,56 +230,66 @@ function updateLibrary() {
   clipList.replaceChildren();
   const count = clips.length;
   libraryCount.textContent = `${count} ${count === 1 ? 'klip' : count >= 2 && count <= 4 ? 'klipy' : 'klipów'}`;
+  fullLibraryCount.textContent = `${count} ${count === 1 ? 'klip' : count >= 2 && count <= 4 ? 'klipy' : 'klipów'}`;
   if (navClipCount) navClipCount.textContent = count;
   if (!count) {
     clipList.appendChild(emptyLibrary);
+    fullClipGrid.replaceChildren(fullEmptyLibrary);
     return;
   }
 
+  fullClipGrid.replaceChildren();
   for (const clip of clips) {
-    const card = document.createElement('article');
-    card.className = 'clip-card';
-
-    const thumb = document.createElement('button');
-    thumb.type = 'button';
-    thumb.className = 'clip-thumb';
-    thumb.innerHTML = '<span>▶</span>';
-    thumb.setAttribute('aria-label', 'Odtwórz klip');
-    thumb.addEventListener('click', () => {
-      const player = document.getElementById('clipPlayback');
-      player.src = clip.url;
-      document.getElementById('clipDialog').showModal();
-      player.play().catch(() => {});
-    });
-
-    const meta = document.createElement('div');
-    meta.className = 'clip-meta';
-    const name = document.createElement('span');
-    name.textContent = clip.name.replace('.webm', '');
-    const duration = document.createElement('span');
-    duration.textContent = formatTime(clip.duration);
-    meta.append(name, duration);
-
-    const actions = document.createElement('div');
-    actions.className = 'clip-actions';
-    const download = document.createElement('button');
-    download.type = 'button';
-    download.textContent = 'Pobierz';
-    download.addEventListener('click', () => downloadClip(clip));
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'delete-clip';
-    remove.textContent = '×';
-    remove.setAttribute('aria-label', 'Usuń klip z listy');
-    remove.addEventListener('click', () => {
-      URL.revokeObjectURL(clip.url);
-      clips = clips.filter(item => item !== clip);
-      updateLibrary();
-    });
-    actions.append(download, remove);
-    card.append(thumb, meta, actions);
-    clipList.appendChild(card);
+    clipList.appendChild(createClipCard(clip));
+    fullClipGrid.appendChild(createClipCard(clip));
   }
+}
+
+function createClipCard(clip) {
+  const card = document.createElement('article');
+  card.className = 'clip-card';
+
+  const thumb = document.createElement('button');
+  thumb.type = 'button';
+  thumb.className = 'clip-thumb';
+  thumb.innerHTML = '<span>▶</span>';
+  thumb.setAttribute('aria-label', 'Odtwórz klip');
+  thumb.addEventListener('click', () => openClip(clip));
+
+  const meta = document.createElement('div');
+  meta.className = 'clip-meta';
+  const name = document.createElement('span');
+  name.textContent = clip.name.replace('.webm', '');
+  const duration = document.createElement('span');
+  duration.textContent = formatTime(clip.duration);
+  meta.append(name, duration);
+
+  const actions = document.createElement('div');
+  actions.className = 'clip-actions';
+  const download = document.createElement('button');
+  download.type = 'button';
+  download.textContent = 'Pobierz';
+  download.addEventListener('click', () => downloadClip(clip));
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'delete-clip';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label', 'Usuń klip z listy');
+  remove.addEventListener('click', () => {
+    URL.revokeObjectURL(clip.url);
+    clips = clips.filter(item => item !== clip);
+    updateLibrary();
+  });
+  actions.append(download, remove);
+  card.append(thumb, meta, actions);
+  return card;
+}
+
+function openClip(clip) {
+  const player = document.getElementById('clipPlayback');
+  player.src = clip.url;
+  document.getElementById('clipDialog').showModal();
+  player.play().catch(() => {});
 }
 
 async function startClip() {
@@ -400,17 +422,27 @@ function setActiveRail(button) {
   button.classList.add('active');
 }
 
+function showView(viewName) {
+  studioView.classList.remove('active-view');
+  clipsView.classList.remove('active-view');
+  settingsView.classList.remove('active-view');
+
+  if (viewName === 'clips') clipsView.classList.add('active-view');
+  else if (viewName === 'settings') settingsView.classList.add('active-view');
+  else studioView.classList.add('active-view');
+
+  const viewTitle = document.querySelector('.topbar-title b');
+  if (viewTitle) viewTitle.textContent = viewName === 'clips' ? 'MOJE KLIPY' : viewName === 'settings' ? 'USTAWIENIA' : 'CLIPPER';
+  document.querySelector('.main').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function openMostRecentClip() {
   if (!clips.length) {
     showToast('Najpierw nagraj lub pobierz jeden klip.', false);
     document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
-
-  const player = document.getElementById('clipPlayback');
-  player.src = clips[0].url;
-  document.getElementById('clipDialog').showModal();
-  player.play().catch(() => {});
+  openClip(clips[0]);
 }
 
 railButtons.forEach(button => {
@@ -418,18 +450,16 @@ railButtons.forEach(button => {
     setActiveRail(button);
     switch (button.dataset.nav) {
       case 'studio':
-        document.querySelector('.topbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showView('studio');
         break;
       case 'clips':
-        document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showView('clips');
         break;
       case 'editor':
         openMostRecentClip();
         break;
       case 'settings':
-        document.querySelector('.control-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        systemAudio.focus({ preventScroll: true });
-        showToast('Ustawienia nagrywania są po prawej stronie.', false);
+        showView('settings');
         break;
     }
   });
@@ -438,6 +468,52 @@ railButtons.forEach(button => {
 profileButton?.addEventListener('click', () => {
   railButtons.forEach(item => item.classList.remove('active'));
   showToast('Tryb lokalny: nagrania pozostają na tym urządzeniu.', false);
+});
+
+settingsQuality.addEventListener('change', () => {
+  quality.value = settingsQuality.value;
+  quality.dispatchEvent(new Event('change'));
+});
+
+settingsSystemAudio.addEventListener('change', () => {
+  systemAudio.checked = settingsSystemAudio.checked;
+  systemAudio.dispatchEvent(new Event('change'));
+});
+
+settingsMicrophone.addEventListener('change', () => {
+  microphone.checked = settingsMicrophone.checked;
+  microphone.dispatchEvent(new Event('change'));
+});
+
+quality.addEventListener('change', () => {
+  settingsQuality.value = quality.value;
+});
+
+systemAudio.addEventListener('change', () => {
+  settingsSystemAudio.checked = systemAudio.checked;
+});
+
+microphone.addEventListener('change', () => {
+  settingsMicrophone.checked = microphone.checked;
+});
+
+document.getElementById('recordFromLibrary').addEventListener('click', () => {
+  const studioButton = railButtons.find(button => button.dataset.nav === 'studio');
+  if (studioButton) studioButton.click();
+  sourceButton.focus();
+});
+
+document.getElementById('goToStudio').addEventListener('click', () => {
+  const studioButton = railButtons.find(button => button.dataset.nav === 'studio');
+  if (studioButton) studioButton.click();
+});
+
+document.querySelectorAll('.settings-menu button').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.settings-menu button').forEach(item => item.classList.remove('active'));
+    button.classList.add('active');
+    if (button.dataset.info) showToast(button.dataset.info, false);
+  });
 });
 
 setInterval(async () => {

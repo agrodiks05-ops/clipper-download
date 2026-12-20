@@ -46,7 +46,7 @@
         </div>
       </header>
 
-      <section class="hero">
+      <section class="hero app-view active-view" id="studioView">
         <div class="capture-area">
           <div class="preview-shell">
             <div class="preview-toolbar">
@@ -163,6 +163,63 @@
 
           <div id="toast" class="toast" role="status" aria-live="polite"></div>
         </aside>
+      </section>
+      <section class="clips-view app-view" id="clipsView">
+        <div class="library-page-header">
+          <div>
+            <span class="view-kicker">BIBLIOTEKA</span>
+            <h1>Moje klipy</h1>
+          </div>
+          <div class="library-tools">
+            <span id="fullLibraryCount">0 klipów</span>
+            <button id="recordFromLibrary" class="library-record" type="button"><i></i> Nagraj nowy klip</button>
+          </div>
+        </div>
+        <div id="fullClipGrid" class="full-clip-grid">
+          <div id="fullEmptyLibrary" class="full-empty">
+            <div class="full-empty-icon">▶</div>
+            <h2>Jeszcze nie masz klipów</h2>
+            <p>Nagraj pierwszy moment i będzie on widoczny tutaj.</p>
+            <button id="goToStudio" type="button">Przejdź do Studio</button>
+          </div>
+        </div>
+      </section>
+      <section class="settings-view app-view" id="settingsView">
+        <div class="settings-page-header">
+          <div>
+            <span class="view-kicker">APLIKACJA</span>
+            <h1>Ustawienia</h1>
+          </div>
+        </div>
+        <div class="settings-layout">
+          <nav class="settings-menu" aria-label="Kategorie ustawień">
+            <button class="active" type="button">Nagrywanie</button>
+            <button type="button" data-info="Mikrofon i dźwięk można ustawić poniżej.">Audio i wideo</button>
+            <button type="button" data-info="Nagrania są przechowywane tylko w tej sesji przeglądarki.">Prywatność</button>
+          </nav>
+          <div class="settings-panel">
+            <div class="settings-section-title">
+              <span class="settings-icon">●</span>
+              <div><h2>Nagrywanie</h2><p>Wybierz domyślną jakościę i źródła dźwięku.</p></div>
+            </div>
+            <div class="settings-row">
+              <div><b>Jakość nagrywania</b><small>Maksymalna liczba klatek dostępna dla źródła.</small></div>
+              <select id="settingsQuality" aria-label="Jakość nagrywania">
+                <option value="30">1080p · 30 FPS</option>
+                <option value="60">1080p · 60 FPS</option>
+              </select>
+            </div>
+            <label class="settings-row">
+              <span><b>Dźwięk gry</b><small>Dolącz dźwięk z udostępnionego ekranu.</small></span>
+              <input id="settingsSystemAudio" type="checkbox" checked><i class="settings-switch"></i>
+            </label>
+            <label class="settings-row">
+              <span><b>Mikrofon</b><small>Dodaj własny głos do klipu.</small></span>
+              <input id="settingsMicrophone" type="checkbox"><i class="settings-switch"></i>
+            </label>
+            <div class="settings-info"><span>◇</span><p><b>Nagrania są lokalne</b><br>Klipy nie są wysyłane na serwer i pozostają w bieżącej sesji aplikacji.</p></div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
