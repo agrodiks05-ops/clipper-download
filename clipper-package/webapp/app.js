@@ -444,6 +444,23 @@ function downloadClip(clip) {
   link.remove();
 }
 
+async function readBlobDuration(blob, fallback) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.muted = true;
+    probe.src = url;
+    const finish = duration => {
+      URL.revokeObjectURL(url);
+      resolve(Number.isFinite(duration) && duration > 0 ? duration : fallback);
+    };
+    probe.onloadedmetadata = () => finish(probe.duration);
+    probe.onerror = () => finish(fallback);
+    setTimeout(() => finish(fallback), 3000);
+  });
+}
+
 function updateLibrary() {
   clipList.replaceChildren();
   const count = clips.length;
@@ -477,7 +494,7 @@ function createClipCard(clip) {
   const meta = document.createElement('div');
   meta.className = 'clip-meta';
   const name = document.createElement('span');
-  name.textContent = clip.name.replace('.webm', '');
+  name.textContent = clip.name.replace(/\.(webm|mp4)$/i, '');
   const duration = document.createElement('span');
   duration.textContent = formatTime(clip.duration);
   meta.append(name, duration);
@@ -528,7 +545,7 @@ async function openClipEditor(clip) {
   const editorDuration = document.getElementById('editorDuration');
 
   player.src = clip.url;
-  nameInput.value = clip.name.replace(/\.webm$/, '');
+  nameInput.value = clip.name.replace(/\.(webm|mp4)$/i, '');
   dialog.showModal();
   const duration = Math.max(0.2, Number.isFinite(player.duration) ? player.duration : clip.duration);
   trimStart.max = duration;
@@ -613,7 +630,13 @@ document.getElementById('saveClipEdit')?.addEventListener('click', async () => {
 
     const captureStream = player.captureStream ? player.captureStream.bind(player) : player.mozCaptureStream.bind(player);
     const stream = captureStream();
-    const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
     const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
     const chunks = [];
     const exporter = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -635,7 +658,8 @@ document.getElementById('saveClipEdit')?.addEventListener('click', async () => {
     if (editingClip.url) URL.revokeObjectURL(editingClip.url);
     editingClip.url = URL.createObjectURL(blob);
     editingClip.blob = blob;
-    editingClip.name = `${cleanName || 'clip-edytowany'}.webm`;
+    const editedExtension = (exporter.mimeType || blob.type).includes('mp4') ? 'mp4' : 'webm';
+    editingClip.name = `${cleanName || 'clip-edytowany'}.${editedExtension}`;
     editingClip.duration = Math.max(0.2, end - start);
     editingClip.trimStart = start;
     editingClip.trimEnd = end;
@@ -679,6 +703,8 @@ async function startClip() {
     if (mixedAudioTrack) tracks.push(mixedAudioTrack);
 
     const candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4',
       'video/webm;codecs=vp9,opus',
       'video/webm;codecs=vp8,opus',
       'video/webm'
@@ -703,12 +729,14 @@ async function startClip() {
       showToast('Wystąpił błąd podczas nagrywania. Spróbuj ponownie.', true);
     });
     activeRecorder.addEventListener('stop', async () => {
-      const duration = (Date.now() - startedAt) / 1000;
+      const fallbackDuration = (Date.now() - startedAt) / 1000;
       const blob = new Blob(chunks, { type: activeRecorder.mimeType || 'video/webm' });
       if (blob.size > 0) {
+        const fileExtension = activeRecorder.mimeType.includes('mp4') ? 'mp4' : 'webm';
+        const duration = await readBlobDuration(blob, fallbackDuration);
         const clip = {
           id: `clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          name: `clip-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`,
+          name: `clip-${new Date().toISOString().replace(/[:.]/g, '-')}.${fileExtension}`,
           url: URL.createObjectURL(blob),
           blob,
           duration,
