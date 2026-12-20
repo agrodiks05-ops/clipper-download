@@ -1,0 +1,404 @@
+const preview = document.getElementById('preview');
+const emptyPreview = document.getElementById('emptyPreview');
+const sourceName = document.getElementById('sourceName');
+const sourceState = document.getElementById('sourceState');
+const resolution = document.getElementById('resolution');
+const previewLive = document.getElementById('previewLive');
+const previewOverlay = document.getElementById('previewOverlay');
+const sourceButton = document.getElementById('sourceButton');
+const emptySourceButton = document.getElementById('emptySourceButton');
+const stopSourceButton = document.getElementById('stopSourceButton');
+const clipButton = document.getElementById('clipButton');
+const clipLabel = document.getElementById('clipLabel');
+const status = document.getElementById('status');
+const timer = document.getElementById('timer');
+const timerLabel = document.getElementById('timerLabel');
+const systemAudio = document.getElementById('systemAudio');
+const microphone = document.getElementById('microphone');
+const quality = document.getElementById('quality');
+const toast = document.getElementById('toast');
+const clipList = document.getElementById('clipList');
+const emptyLibrary = document.getElementById('emptyLibrary');
+const libraryCount = document.getElementById('libraryCount');
+const navClipCount = document.getElementById('navClipCount');
+
+let screenStream = null;
+let micStream = null;
+let audioContext = null;
+let recorder = null;
+let chunks = [];
+let startedAt = 0;
+let timerId = null;
+let toastId = null;
+let heartbeatFailed = false;
+let isStarting = false;
+let isFinalizing = false;
+let clips = [];
+
+systemAudio.checked = localStorage.getItem('clipper-system-audio') !== 'false';
+microphone.checked = localStorage.getItem('clipper-microphone') === 'true';
+const savedQuality = localStorage.getItem('clipper-quality');
+quality.value = savedQuality === '60' ? '60' : '30';
+
+function showToast(message, isError) {
+  clearTimeout(toastId);
+  toast.textContent = message;
+  toast.className = `toast visible${isError ? ' error' : ''}`;
+  toastId = setTimeout(() => {
+    toast.className = 'toast';
+  }, 4200);
+}
+
+function formatTime(seconds) {
+  const total = Math.floor(seconds);
+  const minutes = Math.floor(total / 60).toString().padStart(2, '0');
+  const remainder = (total % 60).toString().padStart(2, '0');
+  const hours = Math.floor(total / 3600);
+  return hours ? `${hours.toString().padStart(2, '0')}:${minutes}:${remainder}` : `${minutes}:${remainder}`;
+}
+
+function updateTimer() {
+  timer.textContent = formatTime((Date.now() - startedAt) / 1000);
+}
+
+function updateControls() {
+  const recording = recorder?.state === 'recording';
+  status.className = `status ${recording ? 'recording' : 'idle'}`;
+  status.querySelector('b').textContent = recording ? 'Nagrywam' : screenStream ? 'Źródło aktywne' : 'Gotowy';
+  clipButton.className = `record-button${recording ? ' recording' : ''}`;
+  clipButton.disabled = !screenStream || isStarting || isFinalizing;
+  clipLabel.textContent = recording ? 'Zakończ i zapisz klip' : isStarting ? 'Przygotowuję nagranie…' : isFinalizing ? 'Zapisuję klip…' : 'Rozpocznij nagrywanie';
+  timerLabel.textContent = recording ? 'NAGRYWANIE W TOKU' : 'GOTOWY DO NAGRANIA';
+  previewOverlay.classList.toggle('hidden', !recording);
+  sourceButton.disabled = recording || isStarting || isFinalizing;
+  stopSourceButton.disabled = recording || isStarting || isFinalizing || !screenStream;
+  systemAudio.disabled = recording || isStarting || isFinalizing;
+  microphone.disabled = recording || isStarting || isFinalizing;
+  quality.disabled = recording || isStarting || isFinalizing;
+}
+
+function updateSourcePreview(stream) {
+  const videoTrack = stream.getVideoTracks()[0];
+  if (!videoTrack) throw new Error('Nie znaleziono obrazu z wybranego źródła.');
+
+  const settings = videoTrack.getSettings();
+  preview.srcObject = stream;
+  preview.style.display = 'block';
+  emptyPreview.classList.add('hidden');
+  sourceName.textContent = settings.displaySurface === 'window'
+    ? 'Udostępnione okno'
+    : settings.displaySurface === 'browser'
+      ? 'Udostępniona karta'
+      : 'Udostępniony ekran';
+  sourceState.textContent = 'Podgląd aktywny';
+  resolution.textContent = settings.width && settings.height
+    ? `${settings.width} × ${settings.height}${settings.frameRate ? ` · ${Math.round(settings.frameRate)} FPS` : ''}`
+    : 'Podgląd na żywo';
+  previewLive.className = 'live-badge active';
+  previewLive.innerHTML = '<i></i> NA ŻYWO';
+  document.querySelector('.stream-dot').classList.add('active');
+  clipButton.disabled = false;
+}
+
+async function selectSource() {
+  if (recorder?.state === 'recording' || isStarting || isFinalizing) return;
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    showToast('Ta przeglądarka nie obsługuje przechwytywania ekranu.', true);
+    return;
+  }
+
+  sourceButton.disabled = true;
+  sourceButton.textContent = 'Otwieram wybór źródła…';
+  try {
+    const nextStream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: systemAudio.checked
+    });
+
+    const previousStream = screenStream;
+    screenStream = nextStream;
+    previousStream?.getTracks().forEach(track => track.stop());
+    updateSourcePreview(nextStream);
+
+    const videoTrack = nextStream.getVideoTracks()[0];
+    videoTrack.addEventListener('ended', () => {
+      if (screenStream === nextStream) stopSource();
+    }, { once: true });
+
+    if (systemAudio.checked && nextStream.getAudioTracks().length === 0) {
+      showToast('Wybrane źródło nie udostępnia dźwięku systemowego.', false);
+    } else {
+      showToast('Źródło gotowe. Naciśnij Ctrl + Alt + C, aby nagrać klip.', false);
+    }
+  } catch (error) {
+    if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+      showToast(`Nie udało się wybrać źródła: ${error.message}`, true);
+    }
+  } finally {
+    sourceButton.textContent = screenStream ? '◫  Zmień źródło' : '◫  Wybierz ekran lub okno';
+    sourceButton.disabled = false;
+    updateControls();
+  }
+}
+
+function stopSource() {
+  if (recorder?.state === 'recording') stopClip();
+  const previousStream = screenStream;
+  screenStream = null;
+  previousStream?.getTracks().forEach(track => track.stop());
+  preview.srcObject = null;
+  preview.style.display = 'none';
+  emptyPreview.classList.remove('hidden');
+  sourceName.textContent = 'Nie udostępniono ekranu';
+  sourceState.textContent = 'Brak aktywnego źródła';
+  resolution.textContent = 'Podgląd na żywo';
+  previewLive.className = 'live-badge';
+  previewLive.innerHTML = '<i></i> OCZEKUJE';
+  document.querySelector('.stream-dot').classList.remove('active');
+  sourceButton.textContent = '◫  Wybierz ekran lub okno';
+  updateControls();
+}
+
+async function createAudioMix() {
+  const sourceAudioTracks = screenStream.getAudioTracks();
+  if (microphone.checked) {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  }
+
+  const tracks = [...sourceAudioTracks, ...(micStream?.getAudioTracks() || [])];
+  if (tracks.length === 0) return null;
+
+  audioContext = new AudioContext();
+  const destination = audioContext.createMediaStreamDestination();
+  for (const track of tracks) {
+    const source = audioContext.createMediaStreamSource(new MediaStream([track]));
+    const gain = audioContext.createGain();
+    gain.gain.value = tracks.length > 1 ? 0.7 : 1;
+    source.connect(gain);
+    gain.connect(destination);
+  }
+  await audioContext.resume();
+  return destination.stream.getAudioTracks()[0];
+}
+
+async function releaseAudio() {
+  micStream?.getTracks().forEach(track => track.stop());
+  micStream = null;
+  const context = audioContext;
+  audioContext = null;
+  if (context && context.state !== 'closed') {
+    try {
+      await context.close();
+    } catch (error) {
+      showToast(`Nie udało się zamknąć miksera audio: ${error.message}`, true);
+    }
+  }
+}
+
+function downloadClip(clip) {
+  const link = document.createElement('a');
+  link.href = clip.url;
+  link.download = clip.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function updateLibrary() {
+  clipList.replaceChildren();
+  const count = clips.length;
+  libraryCount.textContent = `${count} ${count === 1 ? 'klip' : count >= 2 && count <= 4 ? 'klipy' : 'klipów'}`;
+  navClipCount.textContent = count;
+  if (!count) {
+    clipList.appendChild(emptyLibrary);
+    return;
+  }
+
+  for (const clip of clips) {
+    const card = document.createElement('article');
+    card.className = 'clip-card';
+
+    const thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.className = 'clip-thumb';
+    thumb.innerHTML = '<span>▶</span>';
+    thumb.setAttribute('aria-label', 'Odtwórz klip');
+    thumb.addEventListener('click', () => {
+      const player = document.getElementById('clipPlayback');
+      player.src = clip.url;
+      document.getElementById('clipDialog').showModal();
+      player.play().catch(() => {});
+    });
+
+    const meta = document.createElement('div');
+    meta.className = 'clip-meta';
+    const name = document.createElement('span');
+    name.textContent = clip.name.replace('.webm', '');
+    const duration = document.createElement('span');
+    duration.textContent = formatTime(clip.duration);
+    meta.append(name, duration);
+
+    const actions = document.createElement('div');
+    actions.className = 'clip-actions';
+    const download = document.createElement('button');
+    download.type = 'button';
+    download.textContent = 'Pobierz';
+    download.addEventListener('click', () => downloadClip(clip));
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'delete-clip';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', 'Usuń klip z listy');
+    remove.addEventListener('click', () => {
+      URL.revokeObjectURL(clip.url);
+      clips = clips.filter(item => item !== clip);
+      updateLibrary();
+    });
+    actions.append(download, remove);
+    card.append(thumb, meta, actions);
+    clipList.appendChild(card);
+  }
+}
+
+async function startClip() {
+  if (!screenStream || isStarting || isFinalizing || recorder?.state === 'recording') return;
+  isStarting = true;
+  updateControls();
+
+  try {
+    const videoTrack = screenStream.getVideoTracks()[0];
+    const targetFps = Number(quality.value);
+    try {
+      await videoTrack.applyConstraints({ frameRate: { ideal: targetFps, max: targetFps } });
+    } catch {
+      showToast('Używam liczby klatek obsługiwanej przez wybrane źródło.', false);
+    }
+
+    const mixedAudioTrack = await createAudioMix();
+    const tracks = [...screenStream.getVideoTracks()];
+    if (mixedAudioTrack) tracks.push(mixedAudioTrack);
+
+    const candidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+    const activeRecorder = new MediaRecorder(new MediaStream(tracks), mimeType ? { mimeType } : undefined);
+    recorder = activeRecorder;
+    chunks = [];
+    startedAt = Date.now();
+    timer.textContent = '00:00';
+
+    activeRecorder.addEventListener('dataavailable', event => {
+      if (event.data.size) chunks.push(event.data);
+    });
+    activeRecorder.addEventListener('error', () => {
+      showToast('Wystąpił błąd podczas nagrywania. Spróbuj ponownie.', true);
+    });
+    activeRecorder.addEventListener('stop', async () => {
+      const duration = (Date.now() - startedAt) / 1000;
+      const blob = new Blob(chunks, { type: activeRecorder.mimeType || 'video/webm' });
+      if (blob.size > 0) {
+        const clip = {
+          name: `clip-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`,
+          url: URL.createObjectURL(blob),
+          duration
+        };
+        clips.unshift(clip);
+        updateLibrary();
+        downloadClip(clip);
+        showToast('Klip zapisany. Znajdziesz go też w „Ostatnich klipach”.', false);
+      } else {
+        showToast('Nagranie było puste i nie zostało zapisane.', true);
+      }
+      try {
+        await releaseAudio();
+      } finally {
+        if (recorder === activeRecorder) recorder = null;
+        isFinalizing = false;
+        updateControls();
+      }
+    }, { once: true });
+
+    activeRecorder.start(1000);
+    timerId = setInterval(updateTimer, 250);
+    showToast('Nagrywanie rozpoczęte.', false);
+  } catch (error) {
+    await releaseAudio();
+    recorder = null;
+    showToast(`Nie udało się rozpocząć nagrywania: ${error.message}`, true);
+  } finally {
+    isStarting = false;
+    updateControls();
+  }
+}
+
+function stopClip() {
+  if (!recorder || recorder.state !== 'recording') return;
+  clearInterval(timerId);
+  isFinalizing = true;
+  recorder.stop();
+  updateControls();
+}
+
+function toggleClip() {
+  if (!screenStream || isStarting || isFinalizing) return;
+  if (recorder?.state === 'recording') stopClip();
+  else startClip();
+}
+
+sourceButton.addEventListener('click', selectSource);
+emptySourceButton.addEventListener('click', selectSource);
+stopSourceButton.addEventListener('click', stopSource);
+clipButton.addEventListener('click', toggleClip);
+
+systemAudio.addEventListener('change', () => {
+  localStorage.setItem('clipper-system-audio', systemAudio.checked);
+  if (screenStream) showToast('Zmień źródło, aby zastosować ustawienie audio.', false);
+});
+microphone.addEventListener('change', () => {
+  localStorage.setItem('clipper-microphone', microphone.checked);
+});
+quality.addEventListener('change', () => {
+  localStorage.setItem('clipper-quality', quality.value);
+});
+
+window.addEventListener('keydown', event => {
+  if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'c') {
+    event.preventDefault();
+    toggleClip();
+  }
+});
+
+document.getElementById('clipDialog').addEventListener('close', event => {
+  const player = event.currentTarget.querySelector('video');
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+});
+document.getElementById('closeDialog').addEventListener('click', () => {
+  document.getElementById('clipDialog').close();
+});
+
+window.addEventListener('pagehide', () => {
+  for (const clip of clips) URL.revokeObjectURL(clip.url);
+});
+
+setInterval(async () => {
+  try {
+    const response = await fetch('/__heartbeat', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    heartbeatFailed = false;
+  } catch {
+    if (!heartbeatFailed) showToast('Utracono połączenie z lokalnym serwerem Clippera.', true);
+    heartbeatFailed = true;
+  }
+}, 10000);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
+}
+
+updateLibrary();
+updateControls();

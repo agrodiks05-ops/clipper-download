@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c11">
+  <title>Clipper Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Clipper Studio">
+        <span class="brand-mark">C</span>
+        <span>clipper<small>STUDIO</small></span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <a class="nav-item active" href="#studio"><span class="nav-icon">◈</span> Studio</a>
+      <a class="nav-item" href="#library"><span class="nav-icon">▤</span> Ostatnie klipy <span id="navClipCount" class="nav-count">0</span></a>
+      <div class="sidebar-spacer"></div>
+      <div class="shortcut-card">
+        <span class="shortcut-icon">⌘</span>
+        <b>Szybki klip</b>
+        <small>Zacznij lub zakończ nagranie</small>
+        <div><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd></div>
+      </div>
+      <div class="local-note"><span></span> Nagrania zostają na Twoim urządzeniu</div>
+    </aside>
+
+    <main class="main-content" id="studio">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">CAPTURE WORKSPACE</p>
+          <h1>Studio</h1>
+        </div>
+        <div id="status" class="status idle" role="status"><span></span><b>Gotowy</b></div>
+      </header>
+
+      <section class="workspace">
+        <div class="capture-column">
+          <div class="preview-card">
+            <div class="panel-top">
+              <div><span class="panel-kicker">PODGLĄD</span><strong id="sourceName">Nie udostępniono ekranu</strong></div>
+              <span id="previewLive" class="live-badge"><i></i> OCZEKUJE</span>
+            </div>
+            <div class="preview">
+              <video id="preview" autoplay muted playsinline></video>
+              <div id="emptyPreview" class="empty-preview">
+                <div class="empty-icon"><span></span><span></span><span></span></div>
+                <strong>Twój następny klip zaczyna się tutaj</strong>
+                <small>Wybierz ekran, okno lub kartę do nagrywania</small>
+                <button id="emptySourceButton" class="source-cta" type="button">Wybierz źródło <span>↗</span></button>
+              </div>
+              <div id="previewOverlay" class="preview-overlay hidden">
+                <span class="recording-pulse"></span> NAGRYWANIE
+              </div>
+            </div>
+            <div class="preview-footer">
+              <span><i class="stream-dot"></i><span id="sourceState">Brak aktywnego źródła</span></span>
+              <span id="resolution">Podgląd na żywo</span>
+            </div>
+          </div>
+
+          <section class="library" id="library">
+            <div class="library-heading">
+              <div><p class="eyebrow">TWOJA SESJA</p><h2>Ostatnie klipy</h2></div>
+              <span id="libraryCount" class="library-count">0 klipów</span>
+            </div>
+            <div id="clipList" class="clip-list">
+              <div id="emptyLibrary" class="empty-library">
+                <span class="library-icon">▤</span>
+                <div><b>Twoje klipy pojawią się tutaj</b><small>Nagraj moment, żeby mieć go pod ręką.</small></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="control-panel">
+          <div class="control-heading">
+            <span class="panel-kicker">NOWE NAGRANIE</span>
+            <span class="spark">✳</span>
+          </div>
+          <h2>Uchwyć moment.</h2>
+          <p class="control-intro">Nagraj ekran i zapisz klip od razu na swoim urządzeniu.</p>
+
+          <div class="record-clock">
+            <span id="timer">00:00</span>
+            <small id="timerLabel">GOTOWY DO NAGRANIA</small>
+          </div>
+
+          <button id="clipButton" class="record-button" type="button" disabled>
+            <span class="record-icon"></span>
+            <span id="clipLabel">Rozpocznij nagrywanie</span>
+          </button>
+
+          <button id="sourceButton" class="change-source" type="button">◫ &nbsp; Wybierz ekran lub okno</button>
+          <button id="stopSourceButton" class="stop-source hidden" type="button">Zatrzymaj udostępnianie</button>
+
+          <div class="settings-divider"></div>
+          <p class="settings-title">USTAWIENIA NAGRYWANIA</p>
+
+          <label class="setting-row">
+            <span class="setting-icon audio-icon">♫</span>
+            <span class="setting-copy"><b>Dźwięk systemowy</b><small>Audio z udostępnionego ekranu</small></span>
+            <input id="systemAudio" type="checkbox" checked>
+            <i class="switch"></i>
+          </label>
+          <label class="setting-row">
+            <span class="setting-icon mic-icon">◉</span>
+            <span class="setting-copy"><b>Mikrofon</b><small>Twój głos w nagraniu</small></span>
+            <input id="microphone" type="checkbox">
+            <i class="switch"></i>
+          </label>
+          <label class="quality-row">
+            <span>Jakość wideo</span>
+            <select id="quality">
+              <option value="30">Standard · 30 FPS</option>
+              <option value="60">Płynnie · 60 FPS</option>
+            </select>
+          </label>
+
+          <div id="toast" class="toast" role="status" aria-live="polite"></div>
+          <p class="privacy-note"><span>◇</span> Nagrania są przetwarzane lokalnie.</p>
+        </aside>
+      </section>
+      <footer class="app-footer"><span>Clipper Studio <i>•</i> Prywatne nagrywanie ekranu</span><span>WEBM</span></footer>
+    </main>
+  </div>
+  <dialog id="clipDialog" class="clip-dialog">
+    <div class="dialog-heading">
+      <div><p class="eyebrow">PODGLĄD KLIPU</p><h2>Gotowy moment</h2></div>
+      <button id="closeDialog" class="dialog-close" type="button" aria-label="Zamknij podgląd">×</button>
+    </div>
+    <video id="clipPlayback" controls playsinline></video>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
