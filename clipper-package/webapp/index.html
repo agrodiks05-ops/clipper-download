@@ -3,134 +3,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0c11">
-  <title>Clipper Studio</title>
+  <meta name="theme-color" content="#111116">
+  <title>Clipper</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=medal3">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#" aria-label="Clipper Studio">
-        <span class="brand-mark">C</span>
-        <span>clipper<small>STUDIO</small></span>
-      </a>
-      <div class="sidebar-label">WORKSPACE</div>
-      <a class="nav-item active" href="#studio"><span class="nav-icon">◈</span> Studio</a>
-      <a class="nav-item" href="#library"><span class="nav-icon">▤</span> Ostatnie klipy <span id="navClipCount" class="nav-count">0</span></a>
-      <div class="sidebar-spacer"></div>
-      <div class="shortcut-card">
-        <span class="shortcut-icon">⌘</span>
-        <b>Szybki klip</b>
-        <small>Zacznij lub zakończ nagranie</small>
-        <div><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>C</kbd></div>
-      </div>
-      <div class="local-note"><span></span> Nagrania zostają na Twoim urządzeniu</div>
+  <div class="app">
+    <aside class="rail">
+      <button class="rail-brand" type="button" aria-label="Clipper"><span>C</span></button>
+      <nav class="rail-nav" aria-label="Główna nawigacja">
+        <button class="rail-button active" type="button" title="Studio" aria-label="Studio">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16v10H4zM8 19h8M12 15v4"/><path d="M8 9l6-3v6z"/></svg>
+        </button>
+        <button class="rail-button" type="button" title="Klipy" aria-label="Klipy">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
+          <span id="navClipCount" class="rail-count">0</span>
+        </button>
+        <button class="rail-button" type="button" title="Edytor" aria-label="Edytor">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/><circle cx="8" cy="10" r="2"/><circle cx="16" cy="14" r="2"/></svg>
+        </button>
+        <button class="rail-button" type="button" title="Ustawienia" aria-label="Ustawienia">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12l2-1-2-4-2 1-2-2V4h-5v2L8 8 6 7l-2 4 2 1v3l-2 1 2 4 2-1 2 1v2h5v-2l2-1 2 1 2-4-2-1z"/></svg>
+        </button>
+      </nav>
+      <button class="rail-profile" type="button" aria-label="Profil"><span>AG</span><i></i></button>
     </aside>
 
-    <main class="main-content" id="studio">
+    <main class="main">
       <header class="topbar">
-        <div>
-          <p class="eyebrow">V2 · FAST CAPTURE</p>
-          <h1>Capture Studio</h1>
+        <div class="topbar-title">
+          <span class="live-dot"></span>
+          <b>CLIPPER</b>
+          <span class="beta">BETA</span>
         </div>
-        <div id="status" class="status idle" role="status"><span></span><b>Gotowy</b></div>
+        <div class="topbar-actions">
+          <button id="sourceButton" class="top-source" type="button">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            Wybierz źródło
+          </button>
+          <button id="shortcutButton" class="icon-button" type="button" title="Skrót">⌘</button>
+        </div>
       </header>
 
-      <section class="workspace">
-        <div class="capture-column">
-          <div class="preview-card">
-            <div class="panel-top">
-              <div><span class="panel-kicker">PODGLĄD</span><strong id="sourceName">Nie udostępniono ekranu</strong></div>
-              <span id="previewLive" class="live-badge"><i></i> OCZEKUJE</span>
+      <section class="hero">
+        <div class="capture-area">
+          <div class="preview-shell">
+            <div class="preview-toolbar">
+              <div class="preview-heading">
+                <span class="camera-icon">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M17 10l4-2v8l-4-2z"/></svg>
+                </span>
+                <div>
+                  <span>PODGLĄD</span>
+                  <strong id="sourceName">Nie wybrano źródła</strong>
+                </div>
+              </div>
+              <span id="previewLive" class="preview-status"><i></i> Gotowy</span>
             </div>
+
             <div class="preview">
               <video id="preview" autoplay muted playsinline></video>
               <div id="emptyPreview" class="empty-preview">
-                <div class="empty-icon"><span></span><span></span><span></span></div>
-                <strong>Twój następny klip zaczyna się tutaj</strong>
-                <small>Wybierz ekran, okno lub kartę do nagrywania</small>
-                <button id="emptySourceButton" class="source-cta" type="button">Wybierz źródło <span>↗</span></button>
+                <div class="monitor-art">
+                  <span class="monitor-screen">
+                    <i></i><i></i><i></i>
+                  </span>
+                  <span class="monitor-base"></span>
+                </div>
+                <h1>Włącz rozgrywkę</h1>
+                <p>Wybierz ekran, aplikację lub kartę do nagrywania</p>
+                <button id="emptySourceButton" class="choose-button" type="button">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                  Wybierz źródło
+                </button>
               </div>
-              <div id="previewOverlay" class="preview-overlay hidden">
-                <span class="recording-pulse"></span> NAGRYWANIE
-              </div>
+              <div id="previewOverlay" class="record-overlay hidden"><i></i> REC</div>
             </div>
+
             <div class="preview-footer">
-              <span><i class="stream-dot"></i><span id="sourceState">Brak aktywnego źródła</span></span>
-              <span id="resolution">Podgląd na żywo</span>
+              <div class="fps">
+                <span>QUALITY</span>
+                <select id="quality" aria-label="Jakość nagrywania">
+                  <option value="30">1080p · 30 FPS</option>
+                  <option value="60">1080p · 60 FPS</option>
+                </select>
+              </div>
+              <span id="sourceState" class="source-state">Czekam na źródło</span>
+              <span id="resolution">1920 × 1080</span>
             </div>
           </div>
 
-          <section class="library" id="library">
-            <div class="library-heading">
-              <div><p class="eyebrow">TWOJA SESJA</p><h2>Ostatnie klipy</h2></div>
-              <span id="libraryCount" class="library-count">0 klipów</span>
+          <section class="clips-section" id="library">
+            <div class="clips-header">
+              <div>
+                <span>OSTATNIO NAGRANE</span>
+                <h2>Moje klipy</h2>
+              </div>
+              <span id="libraryCount" class="clip-count">0 klipów</span>
             </div>
-            <div id="clipList" class="clip-list">
+            <div id="clipList" class="clip-grid">
               <div id="emptyLibrary" class="empty-library">
-                <span class="library-icon">▤</span>
-                <div><b>Twoje klipy pojawią się tutaj</b><small>Nagraj moment, żeby mieć go pod ręką.</small></div>
+                <div class="empty-film"><span>▶</span></div>
+                <strong>Brak zapisanych klipów</strong>
+                <p>Twój pierwszy moment pojawi się tutaj.</p>
               </div>
             </div>
           </section>
         </div>
 
-        <aside class="control-panel">
-          <div class="control-heading">
-            <span class="panel-kicker">NOWE NAGRANIE</span>
-            <span class="spark">✳</span>
+        <aside class="control-card">
+          <div class="control-status">
+            <span><i></i> CLIP STUDIO</span>
+            <b id="statusText">Gotowy</b>
           </div>
-          <h2>Uchwyć moment.</h2>
-          <p class="control-intro">Nagraj ekran i zapisz klip od razu na swoim urządzeniu.</p>
 
-          <div class="record-clock">
-            <span id="timer">00:00</span>
-            <small id="timerLabel">GOTOWY DO NAGRANIA</small>
+          <div class="clip-name">
+            <span>NOWY KLIP</span>
+            <strong id="clipName">Gameplay moment</strong>
+          </div>
+
+          <div id="status" class="timer-ring idle">
+            <div class="timer-inner">
+              <span id="timer">00:00</span>
+              <small id="timerLabel">READY</small>
+            </div>
           </div>
 
           <button id="clipButton" class="record-button" type="button" disabled>
-            <span class="record-icon"></span>
+            <span class="record-button-icon"></span>
             <span id="clipLabel">Rozpocznij nagrywanie</span>
           </button>
 
-          <button id="sourceButton" class="change-source" type="button">◫ &nbsp; Wybierz ekran lub okno</button>
           <button id="stopSourceButton" class="stop-source hidden" type="button">Zatrzymaj udostępnianie</button>
 
-          <div class="settings-divider"></div>
-          <p class="settings-title">USTAWIENIA NAGRYWANIA</p>
+          <div class="hotkey">
+            <span>NAGRAJ / ZATRZYMAJ</span>
+            <div><kbd>CTRL</kbd><kbd>ALT</kbd><kbd>C</kbd></div>
+          </div>
 
-          <label class="setting-row">
-            <span class="setting-icon audio-icon">♫</span>
-            <span class="setting-copy"><b>Dźwięk systemowy</b><small>Audio z udostępnionego ekranu</small></span>
-            <input id="systemAudio" type="checkbox" checked>
-            <i class="switch"></i>
-          </label>
-          <label class="setting-row">
-            <span class="setting-icon mic-icon">◉</span>
-            <span class="setting-copy"><b>Mikrofon</b><small>Twój głos w nagraniu</small></span>
-            <input id="microphone" type="checkbox">
-            <i class="switch"></i>
-          </label>
-          <label class="quality-row">
-            <span>Jakość wideo</span>
-            <select id="quality">
-              <option value="30">Standard · 30 FPS</option>
-              <option value="60">Płynnie · 60 FPS</option>
-            </select>
-          </label>
+          <div class="settings">
+            <label class="setting">
+              <span class="setting-icon purple">
+                <svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM17 9c1 1 1 5 0 6M19 7c3 3 3 7 0 10"/></svg>
+              </span>
+              <span class="setting-copy"><b>Dźwięk gry</b><small>Audio systemowe</small></span>
+              <input id="systemAudio" type="checkbox" checked>
+              <i class="switch"></i>
+            </label>
+            <label class="setting">
+              <span class="setting-icon blue">
+                <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/></svg>
+              </span>
+              <span class="setting-copy"><b>Mikrofon</b><small>Twój głos</small></span>
+              <input id="microphone" type="checkbox">
+              <i class="switch"></i>
+            </label>
+          </div>
 
           <div id="toast" class="toast" role="status" aria-live="polite"></div>
-          <p class="privacy-note"><span>◇</span> Nagrania są przetwarzane lokalnie.</p>
         </aside>
       </section>
-      <footer class="app-footer"><span>Clipper Studio <i>•</i> Prywatne nagrywanie ekranu</span><span>WEBM</span></footer>
     </main>
   </div>
+
   <dialog id="clipDialog" class="clip-dialog">
-    <div class="dialog-heading">
-      <div><p class="eyebrow">PODGLĄD KLIPU</p><h2>Gotowy moment</h2></div>
-      <button id="closeDialog" class="dialog-close" type="button" aria-label="Zamknij podgląd">×</button>
+    <div class="dialog-bar">
+      <strong>Podgląd klipu</strong>
+      <button id="closeDialog" type="button" aria-label="Zamknij">×</button>
     </div>
     <video id="clipPlayback" controls playsinline></video>
   </dialog>

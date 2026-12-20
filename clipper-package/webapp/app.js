@@ -11,6 +11,7 @@ const stopSourceButton = document.getElementById('stopSourceButton');
 const clipButton = document.getElementById('clipButton');
 const clipLabel = document.getElementById('clipLabel');
 const status = document.getElementById('status');
+const statusText = document.getElementById('statusText');
 const timer = document.getElementById('timer');
 const timerLabel = document.getElementById('timerLabel');
 const systemAudio = document.getElementById('systemAudio');
@@ -63,15 +64,16 @@ function updateTimer() {
 
 function updateControls() {
   const recording = recorder?.state === 'recording';
-  status.className = `status ${recording ? 'recording' : 'idle'}`;
-  status.querySelector('b').textContent = recording ? 'Nagrywam' : screenStream ? 'Źródło aktywne' : 'Gotowy';
+  const timerRing = status;
+  if (timerRing) timerRing.className = `timer-ring ${recording ? 'recording' : 'idle'}`;
+  if (statusText) statusText.textContent = recording ? 'Nagrywam' : screenStream ? 'Źródło aktywne' : 'Gotowy';
   clipButton.className = `record-button${recording ? ' recording' : ''}`;
   clipButton.disabled = !screenStream || isStarting || isFinalizing;
   clipLabel.textContent = recording ? 'Zakończ i zapisz klip' : isStarting ? 'Przygotowuję nagranie…' : isFinalizing ? 'Zapisuję klip…' : 'Rozpocznij nagrywanie';
-  timerLabel.textContent = recording ? 'NAGRYWANIE W TOKU' : 'GOTOWY DO NAGRANIA';
+  if (timerLabel) timerLabel.textContent = recording ? 'REC' : 'READY';
   previewOverlay.classList.toggle('hidden', !recording);
   sourceButton.disabled = recording || isStarting || isFinalizing;
-  stopSourceButton.disabled = recording || isStarting || isFinalizing || !screenStream;
+  if (stopSourceButton) stopSourceButton.disabled = recording || isStarting || isFinalizing || !screenStream;
   systemAudio.disabled = recording || isStarting || isFinalizing;
   microphone.disabled = recording || isStarting || isFinalizing;
   quality.disabled = recording || isStarting || isFinalizing;
@@ -90,12 +92,14 @@ function updateSourcePreview(stream) {
     : settings.displaySurface === 'browser'
       ? 'Udostępniona karta'
       : 'Udostępniony ekran';
-  sourceState.textContent = 'Podgląd aktywny';
+  if (sourceState) sourceState.textContent = 'Podgląd aktywny';
   resolution.textContent = settings.width && settings.height
     ? `${settings.width} × ${settings.height}${settings.frameRate ? ` · ${Math.round(settings.frameRate)} FPS` : ''}`
     : 'Podgląd na żywo';
-  previewLive.className = 'live-badge active';
-  previewLive.innerHTML = '<i></i> NA ŻYWO';
+  if (previewLive) {
+    previewLive.className = 'preview-status active';
+    previewLive.innerHTML = '<i></i> Na żywo';
+  }
   document.querySelector('.stream-dot').classList.add('active');
   clipButton.disabled = false;
 }
@@ -149,11 +153,13 @@ function stopSource() {
   preview.srcObject = null;
   preview.style.display = 'none';
   emptyPreview.classList.remove('hidden');
-  sourceName.textContent = 'Nie udostępniono ekranu';
-  sourceState.textContent = 'Brak aktywnego źródła';
+  sourceName.textContent = 'Nie wybrano źródła';
+  if (sourceState) sourceState.textContent = 'Brak aktywnego źródła';
   resolution.textContent = 'Podgląd na żywo';
-  previewLive.className = 'live-badge';
-  previewLive.innerHTML = '<i></i> OCZEKUJE';
+  if (previewLive) {
+    previewLive.className = 'preview-status';
+    previewLive.innerHTML = '<i></i> Gotowy';
+  }
   document.querySelector('.stream-dot').classList.remove('active');
   sourceButton.textContent = '◫  Wybierz ekran lub okno';
   updateControls();
@@ -208,7 +214,7 @@ function updateLibrary() {
   clipList.replaceChildren();
   const count = clips.length;
   libraryCount.textContent = `${count} ${count === 1 ? 'klip' : count >= 2 && count <= 4 ? 'klipy' : 'klipów'}`;
-  navClipCount.textContent = count;
+  if (navClipCount) navClipCount.textContent = count;
   if (!count) {
     clipList.appendChild(emptyLibrary);
     return;
