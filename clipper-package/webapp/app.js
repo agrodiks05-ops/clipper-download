@@ -5,7 +5,6 @@ const sourceState = document.getElementById('sourceState');
 const resolution = document.getElementById('resolution');
 const previewLive = document.getElementById('previewLive');
 const previewOverlay = document.getElementById('previewOverlay');
-const countdownOverlay = document.getElementById('countdownOverlay');
 const sourceButton = document.getElementById('sourceButton');
 const emptySourceButton = document.getElementById('emptySourceButton');
 const stopSourceButton = document.getElementById('stopSourceButton');
@@ -50,7 +49,6 @@ let heartbeatFailed = false;
 let isStarting = false;
 let isFinalizing = false;
 let clips = [];
-let countdownRun = 0;
 
 systemAudio.checked = localStorage.getItem('clipper-system-audio') !== 'false';
 microphone.checked = localStorage.getItem('clipper-microphone') === 'true';
@@ -286,8 +284,6 @@ async function selectSource() {
 }
 
 function stopSource() {
-  countdownRun += 1;
-  countdownOverlay.classList.add('hidden');
   if (recorder?.state === 'recording') stopClip();
   const previousStream = screenStream;
   screenStream = null;
@@ -418,34 +414,12 @@ function openClip(clip) {
   player.play().catch(() => {});
 }
 
-async function runCountdown() {
-  countdownRun += 1;
-  const run = countdownRun;
-  countdownOverlay.classList.remove('hidden');
-  countdownOverlay.textContent = '3';
-  for (const value of ['2', '1']) {
-    await new Promise(resolve => setTimeout(resolve, 650));
-    if (countdownRun !== run) return false;
-    countdownOverlay.textContent = value;
-  }
-  await new Promise(resolve => setTimeout(resolve, 650));
-  if (countdownRun !== run) return false;
-  countdownOverlay.classList.add('hidden');
-  return true;
-}
-
 async function startClip() {
   if (!screenStream || isStarting || isFinalizing || recorder?.state === 'recording') return;
   isStarting = true;
   updateControls();
 
   try {
-    const shouldStart = await runCountdown();
-    if (!shouldStart) {
-      countdownOverlay.classList.add('hidden');
-      return;
-    }
-
     const videoTrack = screenStream.getVideoTracks()[0];
     const targetFps = Number(quality.value);
     try {
