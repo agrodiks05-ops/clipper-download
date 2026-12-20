@@ -91,6 +91,11 @@ let recordingSoundContext = null;
 function playRecordingSound(starting) {
   if (settingsRecordingSounds.checked === false) return;
 
+  fetch(starting ? '/__recording-started' : '/__recording-stopped', {
+    method: 'POST',
+    keepalive: true
+  }).catch(() => {});
+
   try {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
     if (!AudioEngine) return;

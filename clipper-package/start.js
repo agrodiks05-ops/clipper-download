@@ -64,6 +64,20 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  if (request.method === 'POST' && (pathname === '/__recording-started' || pathname === '/__recording-stopped')) {
+    const starting = pathname === '/__recording-started';
+    response.writeHead(204).end();
+    const sound = starting ? 'Asterisk' : 'Exclamation';
+    spawn('powershell.exe', [
+      '-NoProfile',
+      '-WindowStyle',
+      'Hidden',
+      '-Command',
+      `[System.Media.SystemSounds]::${sound}.Play()`
+    ], { windowsHide: true, stdio: 'ignore' });
+    return;
+  }
+
   const file = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
   if (!file.startsWith(root + path.sep)) {
     response.writeHead(403).end('Forbidden');
