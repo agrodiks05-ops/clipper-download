@@ -120,6 +120,25 @@ function updateShortcutDisplay() {
   });
 }
 
+async function syncGlobalShortcut() {
+  try {
+    await fetch('/__shortcut', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(clipShortcut)
+    });
+  } catch (error) {
+    showToast(`Nie udało się aktywować globalnego skrótu: ${error.message}`, true);
+  }
+}
+
+function startGlobalShortcutListener() {
+  if (!window.EventSource) return;
+  const events = new EventSource('/__events');
+  events.addEventListener('toggle', () => toggleClip());
+  events.onerror = () => {};
+}
+
 function eventMatchesShortcut(event) {
   const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
   return Boolean(
@@ -470,6 +489,7 @@ window.addEventListener('keydown', event => {
     shortcutRecorder.classList.remove('recording-shortcut');
     shortcutDisplay.textContent = formatShortcut(clipShortcut);
     updateShortcutDisplay();
+    syncGlobalShortcut();
     showToast(`Skrót zmieniony na ${formatShortcut(clipShortcut)}.`, false);
     return;
   }
@@ -637,3 +657,5 @@ if ('serviceWorker' in navigator) {
 updateLibrary();
 updateControls();
 updateShortcutDisplay();
+syncGlobalShortcut();
+startGlobalShortcutListener();
