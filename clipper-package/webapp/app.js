@@ -52,6 +52,75 @@ let clips = [];
 let editingClip = null;
 let trimPreviewTimer = null;
 
+const clipDbName = 'clipper-library';
+
+function openClipDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(clipDbName, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveClipDb(clip) {
+  if (!clip.blob) return;
+  const db = await openClipDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction('clips', 'readwrite');
+    transaction.objectStore('clips').put({
+      id: clip.id,
+      name: clip.name,
+      duration: clip.duration,
+      blob: clip.blob,
+      createdAt: clip.createdAt
+    });
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+}
+
+async function removeClipDb(id) {
+  const db = await openClipDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction('clips', 'readwrite');
+    transaction.objectStore('clips').delete(id);
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error);
+  });
+  db.close();
+}
+
+async function loadPersistentClips() {
+  try {
+    const db = await openClipDb();
+    const stored = await new Promise((resolve, reject) => {
+      const transaction = db.transaction('clips', 'readonly');
+      const request = transaction.objectStore('clips').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    clips = stored
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+      .map(record => ({
+        id: record.id,
+        name: record.name,
+        duration: record.duration,
+        blob: record.blob,
+        createdAt: record.createdAt,
+        url: URL.createObjectURL(record.blob)
+      }));
+  } catch (error) {
+    showToast(`Nie udało się odczytać zapisanych klipów: ${error.message}`, true);
+  }
+  updateLibrary();
+}
+
 systemAudio.checked = localStorage.getItem('clipper-system-audio') !== 'false';
 microphone.checked = localStorage.getItem('clipper-microphone') === 'true';
 const savedQuality = localStorage.getItem('clipper-quality');
@@ -431,6 +500,7 @@ function createClipCard(clip) {
   remove.addEventListener('click', () => {
     URL.revokeObjectURL(clip.url);
     clips = clips.filter(item => item !== clip);
+    removeClipDb(clip.id).catch(() => {});
     updateLibrary();
   });
   actions.append(download, edit, remove);
@@ -564,12 +634,16 @@ document.getElementById('saveClipEdit')?.addEventListener('click', async () => {
 
     if (editingClip.url) URL.revokeObjectURL(editingClip.url);
     editingClip.url = URL.createObjectURL(blob);
+    editingClip.blob = blob;
     editingClip.name = `${cleanName || 'clip-edytowany'}.webm`;
     editingClip.duration = Math.max(0.2, end - start);
     editingClip.trimStart = start;
     editingClip.trimEnd = end;
     editingClip.edited = true;
     updateLibrary();
+    saveClipDb(editingClip).catch(error => {
+      showToast(`Nie udało się zapisać edycji w bibliotece: ${error.message}`, true);
+    });
     showToast('Klip został przycięty i nazwa została zmieniona.', false);
   } catch (error) {
     showToast(`Nie udało się zapisać edycji: ${error.message}`, true);
@@ -633,11 +707,17 @@ async function startClip() {
       const blob = new Blob(chunks, { type: activeRecorder.mimeType || 'video/webm' });
       if (blob.size > 0) {
         const clip = {
+          id: `clip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           name: `clip-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`,
           url: URL.createObjectURL(blob),
-          duration
+          blob,
+          duration,
+          createdAt: Date.now()
         };
         clips.unshift(clip);
+        saveClipDb(clip).catch(error => {
+          showToast(`Nie udało się zapisać klipu w bibliotece: ${error.message}`, true);
+        });
         updateLibrary();
         downloadClip(clip);
         showToast('Klip zapisany. Znajdziesz go też w „Ostatnich klipach”.', false);
@@ -901,3 +981,4 @@ updateControls();
 updateShortcutDisplay();
 syncGlobalShortcut();
 startGlobalShortcutListener();
+loadPersistentClips();
