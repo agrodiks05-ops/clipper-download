@@ -22,6 +22,8 @@ const clipList = document.getElementById('clipList');
 const emptyLibrary = document.getElementById('emptyLibrary');
 const libraryCount = document.getElementById('libraryCount');
 const navClipCount = document.getElementById('navClipCount');
+const railButtons = [...document.querySelectorAll('.rail-button')];
+const profileButton = document.getElementById('profileButton');
 
 let screenStream = null;
 let micStream = null;
@@ -139,7 +141,9 @@ async function selectSource() {
       showToast(`Nie udało się wybrać źródła: ${error.message}`, true);
     }
   } finally {
-    sourceButton.textContent = screenStream ? '◫  Zmień źródło' : '◫  Wybierz ekran lub okno';
+    sourceButton.innerHTML = screenStream
+      ? '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Zmień źródło'
+      : '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Wybierz źródło';
     sourceButton.disabled = false;
     updateControls();
   }
@@ -161,7 +165,7 @@ function stopSource() {
     previewLive.innerHTML = '<i></i> Gotowy';
   }
   document.querySelector('.stream-dot').classList.remove('active');
-  sourceButton.textContent = '◫  Wybierz ekran lub okno';
+  sourceButton.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Wybierz źródło';
   updateControls();
 }
 
@@ -389,6 +393,51 @@ document.getElementById('closeDialog').addEventListener('click', () => {
 
 window.addEventListener('pagehide', () => {
   for (const clip of clips) URL.revokeObjectURL(clip.url);
+});
+
+function setActiveRail(button) {
+  railButtons.forEach(item => item.classList.remove('active'));
+  button.classList.add('active');
+}
+
+function openMostRecentClip() {
+  if (!clips.length) {
+    showToast('Najpierw nagraj lub pobierz jeden klip.', false);
+    document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  const player = document.getElementById('clipPlayback');
+  player.src = clips[0].url;
+  document.getElementById('clipDialog').showModal();
+  player.play().catch(() => {});
+}
+
+railButtons.forEach(button => {
+  button.addEventListener('click', () => {
+    setActiveRail(button);
+    switch (button.dataset.nav) {
+      case 'studio':
+        document.querySelector('.topbar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        break;
+      case 'clips':
+        document.getElementById('library').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        break;
+      case 'editor':
+        openMostRecentClip();
+        break;
+      case 'settings':
+        document.querySelector('.control-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        systemAudio.focus({ preventScroll: true });
+        showToast('Ustawienia nagrywania są po prawej stronie.', false);
+        break;
+    }
+  });
+});
+
+profileButton?.addEventListener('click', () => {
+  railButtons.forEach(item => item.classList.remove('active'));
+  showToast('Tryb lokalny: nagrania pozostają na tym urządzeniu.', false);
 });
 
 setInterval(async () => {
