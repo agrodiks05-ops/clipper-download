@@ -693,7 +693,11 @@ async function startClip() {
     const videoTrack = screenStream.getVideoTracks()[0];
     const targetFps = Number(quality.value);
     try {
-      await videoTrack.applyConstraints({ frameRate: { ideal: targetFps, max: targetFps } });
+      await videoTrack.applyConstraints({
+        frameRate: targetFps === 60
+          ? { ideal: 60, min: 50, max: 60 }
+          : { ideal: 30, min: 24, max: 30 }
+      });
     } catch {
       showToast('Używam liczby klatek obsługiwanej przez wybrane źródło.', false);
     }
@@ -714,8 +718,22 @@ async function startClip() {
     recorderStream.getAudioTracks().forEach(track => {
       track.enabled = true;
     });
+    const settings = videoTrack.getSettings();
+    const pixelWidth = settings.width || 1920;
+    const pixelHeight = settings.height || 1080;
+    const targetQuality = targetFps === 60
+      ? { videoBitsPerSecond: 18000000, audioBitsPerSecond: 192000 }
+      : { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 };
+    const resolutionScale = Math.max(1, pixelWidth * pixelHeight / (1920 * 1080));
+    const videoBitrate = targetFps === 60
+      ? Math.min(30000000, Math.round(targetQuality.videoBitsPerSecond * resolutionScale))
+      : Math.min(12000000, Math.round(targetQuality.videoBitsPerSecond * resolutionScale));
     const activeRecorder = new MediaRecorder(recorderStream, mimeType
-      ? { mimeType, audioBitsPerSecond: 192000, videoBitsPerSecond: 8000000 }
+      ? {
+          mimeType,
+          audioBitsPerSecond: targetQuality.audioBitsPerSecond,
+          videoBitsPerSecond: videoBitrate
+        }
       : undefined);
     recorder = activeRecorder;
     chunks = [];
