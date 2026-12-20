@@ -381,7 +381,7 @@ function stopSource() {
 }
 
 async function createAudioMix() {
-  const sourceAudioTracks = screenStream.getAudioTracks();
+  const sourceAudioTracks = systemAudio.checked ? screenStream.getAudioTracks() : [];
   let micTracks = [];
   if (microphone.checked) {
     try {
@@ -402,37 +402,12 @@ async function createAudioMix() {
       showToast(`Nie udało się aktywować mikrofonu: ${error.message}. Nagranie będzie kontynuowane bez głosu.`, true);
     }
   }
-
-  const tracks = [...sourceAudioTracks, ...micTracks];
-  if (tracks.length === 0) return null;
-
-  audioContext = new AudioContext();
-  const destination = audioContext.createMediaStreamDestination();
-  for (const [index, track] of tracks.entries()) {
-    const source = audioContext.createMediaStreamSource(new MediaStream([track]));
-    const gain = audioContext.createGain();
-    gain.gain.value = tracks.length > 1
-      ? (index === 0 ? 0.8 : 1)
-      : 1;
-    source.connect(gain);
-    gain.connect(destination);
-  }
-  await audioContext.resume();
-  return destination.stream.getAudioTracks()[0];
+  return [...sourceAudioTracks, ...micTracks];
 }
 
 async function releaseAudio() {
   micStream?.getTracks().forEach(track => track.stop());
   micStream = null;
-  const context = audioContext;
-  audioContext = null;
-  if (context && context.state !== 'closed') {
-    try {
-      await context.close();
-    } catch (error) {
-      showToast(`Nie udało się zamknąć miksera audio: ${error.message}`, true);
-    }
-  }
 }
 
 function downloadClip(clip) {
@@ -705,9 +680,9 @@ async function startClip() {
       showToast('Używam liczby klatek obsługiwanej przez wybrane źródło.', false);
     }
 
-    const mixedAudioTrack = await createAudioMix();
+    const audioTracks = await createAudioMix();
     const tracks = [...screenStream.getVideoTracks()];
-    if (mixedAudioTrack) tracks.push(mixedAudioTrack);
+    tracks.push(...audioTracks);
 
     const candidates = [
       'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
@@ -740,6 +715,8 @@ async function startClip() {
           videoBitsPerSecond: videoBitrate
         }
       : undefined);
+    const supportedType = activeRecorder.mimeType || mimeType || 'video/webm';
+    const sliceSize = supportedType.includes('mp4') ? 1000 : 500;
     recorder = activeRecorder;
     chunks = [];
     startedAt = Date.now();
@@ -784,7 +761,7 @@ async function startClip() {
       }
     }, { once: true });
 
-    activeRecorder.start(250);
+    activeRecorder.start(sliceSize);
     timerId = setInterval(updateTimer, 250);
     playRecordingSound(true);
     showToast('Nagrywanie rozpoczęte.', false);
