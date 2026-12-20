@@ -161,6 +161,77 @@ h1 { margin-bottom: 0; font-size: 26px; letter-spacing: -.8px; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
+/* V2 — stronger capture workspace */
+.sidebar::after {
+  position: absolute;
+  width: 1px;
+  height: 180px;
+  right: -1px;
+  top: 18%;
+  content: "";
+  background: linear-gradient(transparent, rgba(183,151,255,.35), transparent);
+  box-shadow: 0 0 14px rgba(183,151,255,.12);
+}
+.topbar h1 {
+  font-size: 34px;
+  letter-spacing: -1.5px;
+}
+.topbar .eyebrow { color: #b89fff; }
+.status {
+  min-width: 116px;
+  justify-content: center;
+  border-color: rgba(255,255,255,.13);
+  background: rgba(20,20,28,.75);
+}
+.preview-card {
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.04);
+}
+.preview {
+  background:
+    linear-gradient(145deg, rgba(186,151,255,.025), transparent 38%),
+    radial-gradient(ellipse at center, #201c2e 0%, #101119 70%);
+}
+.preview::after {
+  position: absolute;
+  width: 56%;
+  height: 1px;
+  left: 22%;
+  bottom: 18%;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(180,148,255,.16), transparent);
+  box-shadow: 0 0 20px rgba(180,148,255,.12);
+}
+.empty-icon {
+  width: 62px;
+  height: 56px;
+  border-radius: 15px;
+  box-shadow: 0 16px 40px rgba(112,74,202,.16);
+}
+.control-panel {
+  border-color: rgba(255,255,255,.125);
+  background:
+    linear-gradient(145deg, rgba(29,27,40,.98), rgba(14,14,20,.98));
+  box-shadow: 0 24px 70px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.035);
+}
+.control-panel h2 {
+  font-size: 22px;
+  background: linear-gradient(90deg, #fff, #bba6ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.record-clock {
+  border-color: rgba(180,151,255,.12);
+  background:
+    radial-gradient(ellipse at center, rgba(164,126,255,.09), transparent 72%);
+}
+.record-button {
+  height: 48px;
+  background: linear-gradient(115deg, #a981f2, #7249c9);
+  box-shadow: 0 12px 28px rgba(125,81,215,.30), inset 0 1px rgba(255,255,255,.18);
+}
+
 /* Premium finish */
 body {
   background:
