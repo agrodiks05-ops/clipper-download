@@ -693,10 +693,13 @@ async function startClip() {
     const videoTrack = screenStream.getVideoTracks()[0];
     const targetFps = Number(quality.value);
     try {
+      const settings = videoTrack.getSettings();
+      const sourceFps = settings.frameRate || 30;
+      const effectiveFps = targetFps === 60 && sourceFps >= 50 ? 60 : 30;
       await videoTrack.applyConstraints({
-        frameRate: targetFps === 60
-          ? { ideal: 60, min: 50, max: 60 }
-          : { ideal: 30, min: 24, max: 30 }
+        frameRate: effectiveFps === 60
+          ? { ideal: 60, max: 60 }
+          : { ideal: 30, max: 30 }
       });
     } catch {
       showToast('Używam liczby klatek obsługiwanej przez wybrane źródło.', false);
@@ -722,12 +725,12 @@ async function startClip() {
     const pixelWidth = settings.width || 1920;
     const pixelHeight = settings.height || 1080;
     const targetQuality = targetFps === 60
-      ? { videoBitsPerSecond: 18000000, audioBitsPerSecond: 192000 }
-      : { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 };
-    const resolutionScale = Math.max(1, pixelWidth * pixelHeight / (1920 * 1080));
+      ? { videoBitsPerSecond: 10000000, audioBitsPerSecond: 160000 }
+      : { videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 };
+    const resolutionScale = Math.min(1.25, Math.max(0.65, pixelWidth * pixelHeight / (1920 * 1080)));
     const videoBitrate = targetFps === 60
-      ? Math.min(30000000, Math.round(targetQuality.videoBitsPerSecond * resolutionScale))
-      : Math.min(12000000, Math.round(targetQuality.videoBitsPerSecond * resolutionScale));
+      ? Math.round(Math.min(12000000, targetQuality.videoBitsPerSecond * resolutionScale))
+      : Math.round(Math.min(8000000, targetQuality.videoBitsPerSecond * resolutionScale));
     const activeRecorder = new MediaRecorder(recorderStream, mimeType
       ? {
           mimeType,
@@ -779,7 +782,7 @@ async function startClip() {
       }
     }, { once: true });
 
-    activeRecorder.start(1000);
+    activeRecorder.start(250);
     timerId = setInterval(updateTimer, 250);
     playRecordingSound(true);
     showToast('Nagrywanie rozpoczęte.', false);
